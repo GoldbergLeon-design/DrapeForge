@@ -3,9 +3,15 @@
 **Bring equipment from a TPAC into your Bannerlord mod.**  
 By [GoldbergLeon-design](https://github.com/GoldbergLeon-design) · Windows x64 · English / Türkçe
 
-[**Download DrapeForge.exe**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.3-beta/DrapeForge.exe) · [Beta notes](https://github.com/GoldbergLeon-design/DrapeForge/releases/tag/v0.9.3-beta) · [Türkçe rehber](docs/TR.md)
+[**Download DrapeForge.exe**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.4-beta/DrapeForge.exe) · [Beta notes](https://github.com/GoldbergLeon-design/DrapeForge/releases/tag/v0.9.4-beta) · [Türkçe rehber](docs/TR.md)
 
 If you have a coat in a TPAC and want to try it in a campaign, open the package, pick the coat and click **Add**. DrapeForge brings over the linked assets and writes the item XML for equipment it recognizes. You can skip the FBX round trip and leave Blender closed.
+
+## Automatic texture lookup
+
+If a model previews correctly but reports a missing texture on import, try **Add** again with this build. DrapeForge now checks nearby packages, Native game files, installed modules and Steam Workshop folders in detected Steam libraries. It matches textures by ID and skips empty records when a complete copy is available.
+
+The search runs locally. If a texture is still missing, the result shows the material, slot and texture ID. Use **Add package** if you have the source TPAC elsewhere. Only use assets you have permission to use.
 
 ## Pick a whole set
 
@@ -60,4 +66,5 @@ Run dist/DrapeForge.exe. The published application includes the desktop runtime.
 Created by **GoldbergLeon-design**. DrapeForge includes its own TPAC reader. This is an unofficial utility. No game assets are bundled. Only import assets you have permission to use.
 
 © 2026 GoldbergLeon-design. All rights reserved. [Usage terms](COPYRIGHT.md)
+
 

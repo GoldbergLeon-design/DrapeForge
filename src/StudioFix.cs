@@ -45,7 +45,7 @@ class Pack{ public readonly Sources sources=new();
  if(b.ReadUInt32()!=0x43415054)throw new Exception(L.T("TPAC başlığı geçersiz: ","Invalid TPAC header • ")+P.GetFileName(path));
  b.BaseStream.Position=24;if(b.ReadUInt32()>200000)throw new Exception(L.T("Paket kayıt sayısı desteklenmiyor.","Unsupported entry count."));}
  var package=new AssetPackage(path,true,false);
- packages.Add(package);foreach(var i in package.Items){if(i.Removed)continue;items.Add(i);assets.TryAdd(i.Guid,i);}
+ packages.Add(package);foreach(var i in package.Items){if(i.Removed)continue;items.Add(i);if(!assets.TryAdd(i.Guid,i)&&i is Texture {HasPixelData:true}&&assets[i.Guid] is not Texture {HasPixelData:true})assets[i.Guid]=i;}
  }}
  public Mat MaterialFor(Mesh m){return Find<Mat>(m.Material?.Guid??Guid.Empty)??Find<Mat>(m.SecondMaterial?.Guid??Guid.Empty);}
  public T Find<T>(Guid id)where T:AssetItem=>id!=Guid.Empty&&assets.TryGetValue(id,out var a)?a as T:null;
@@ -299,6 +299,7 @@ partial class Studio:Window{
  catch(OperationCanceledException){status.Text=L.T("Durduruldu. Tamamlanan kayıtlar saklandı.","Stopped. Completed files were kept.");}catch(Exception e){status.Text=e.Message;}
  finally{gate.Release();cancel.Visibility=Visibility.Collapsed;cts.Dispose();cts=null;Lock(false);}}
 }
+
 
 
 

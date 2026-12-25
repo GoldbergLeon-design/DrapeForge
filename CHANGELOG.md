@@ -1,3 +1,8 @@
+# 0.9.4 beta
+
+- Look up missing texture IDs in Native packages, nearby folders, installed modules and Steam Workshop libraries.
+- Prefer a complete texture over an empty record with the same ID and copy it from the correct package.
+- Show the material, slot and texture ID if lookup fails.
 # 0.9.3 beta
 
 - Download one Windows x64 executable. DrapeForge now ships with its own TPAC reader and the .NET 11 desktop runtime.
@@ -11,4 +16,5 @@
 First public build. Includes a bilingual TPAC browser, 3D preview, target module selection, automatic campaign item registration, body coverage flags and cloth dependency checks.
 
 See [test notes](docs/TESTING.md) for limitations.
+
 

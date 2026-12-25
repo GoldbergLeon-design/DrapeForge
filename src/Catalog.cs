@@ -20,13 +20,31 @@ record Target(string Folder,string Id,string Name) {
  foreach(var dir in Directory.GetDirectories(folder)){
  Target t;try{t=Read(dir);}catch{continue;}yield return t;}
  }
+ public static string[] SteamLibraries(){
+  var libs=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  void Add(string d){if(!string.IsNullOrWhiteSpace(d)&&Path.IsPathFullyQualified(d)&&!d.StartsWith(@"\\")&&Directory.Exists(d))libs.Add(Path.GetFullPath(d));}
+  foreach(var drive in DriveInfo.GetDrives().Where(d=>d.DriveType==DriveType.Fixed))
+   foreach(var f in new[]{"SteamLibrary",@"Program Files (x86)\Steam",@"Program Files\Steam","Steam"})Add(Path.Combine(drive.Name,f));
+  foreach(var key in new[]{@"HKEY_CURRENT_USER\Software\Valve\Steam",@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam",@"HKEY_LOCAL_MACHINE\SOFTWARE\Valve\Steam"}){
+   try{Add(Microsoft.Win32.Registry.GetValue(key,key.Contains("CURRENT_USER")?"SteamPath":"InstallPath",null) as string);}catch(Exception ex)when(ex is UnauthorizedAccessException or System.Security.SecurityException or IOException or ArgumentException){}
+  }
+  foreach(var root in libs.ToArray()){
+   var file=Path.Combine(root,"steamapps","libraryfolders.vdf");
+   try{
+    if(!File.Exists(file))continue;
+    foreach(var line in File.ReadLines(file)){
+     var parts=line.Split('"');
+     if(parts.Length>=5&&parts[1].Equals("path",StringComparison.OrdinalIgnoreCase))Add(parts[3].Replace(@"\\",@"\"));
+    }
+   }catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){}
+  }
+  return libs.ToArray();
+ }
  public static string[] Roots(){
- var dirs=new List<string>();
- try{if(File.Exists(Saved))dirs.Add(Path.GetDirectoryName(File.ReadAllText(Saved)));}catch{}
- foreach(var drive in DriveInfo.GetDrives().Where(d=>d.DriveType==DriveType.Fixed))
- foreach(var f in new[]{"SteamLibrary",@"Program Files (x86)\Steam","Steam"})
- dirs.Add(Path.Combine(drive.Name,f,@"steamapps\common\Mount & Blade II Bannerlord\Modules"));
- return dirs.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+  var dirs=new List<string>();
+  try{if(File.Exists(Saved))dirs.Add(Path.GetDirectoryName(File.ReadAllText(Saved)));}catch{}
+  foreach(var lib in SteamLibraries())dirs.Add(Path.Combine(lib,@"steamapps\common\Mount & Blade II Bannerlord\Modules"));
+  return dirs.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
  }
  public static void Save(string file,XDocument doc,byte[] original,string module){
  Directory.CreateDirectory(Path.GetDirectoryName(file));
@@ -146,6 +164,8 @@ static class Catalog {
  return L.T("XML eklendi","XML added")+" • "+Types[kind]+" • "+id+"\n"+L.T("Envanterde ara","Inventory search")+"  "+(string)item.Attribute("name");
  }
 }
+
+
 
 
 

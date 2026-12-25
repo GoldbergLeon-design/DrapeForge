@@ -42,7 +42,7 @@ sealed class Fabric {
         return a.Meshes.Any(x=>x.Lod==0);
     }
     public static Metamesh Resolve(Pack pack,Metamesh mesh,CancellationToken token){
-        if(!Active(mesh)||mesh.ClothMetamesh==Guid.Empty||pack.sources.NativeCloth(mesh.ClothMetamesh))return mesh;
+        if(!Active(mesh)||mesh.ClothMetamesh==Guid.Empty||pack.sources.NativeCloth(mesh.ClothMetamesh,token))return mesh;
         var sim=pack.sources.Find<Metamesh>(pack,mesh.ClothMetamesh,token);
         if(sim==null||Ready(sim))return mesh;
         // Use a complete authored variant including its own weights, colors and mapping.
@@ -90,4 +90,5 @@ sealed class Fabric {
         return changes.Count==0?"":string.Join("\n",changes)+"\n";
     }
 }
+
 

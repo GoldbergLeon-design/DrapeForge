@@ -43,7 +43,7 @@ static class Direct {
  var saved=previous=new AssetPackage(existing,true,false);
  prior=saved.Items.OfType<Metamesh>().SingleOrDefault(x=>x.Name==stem);
  Check(prior!=null&&(Same(prior,model)||Cloth.OriginalMatches(module,stem,model,prior)),L.T("Aynı isimde farklı model var. Korundu.","A different model has the same name. Original preserved."));
- if(prior.ClothMetamesh==Guid.Empty||saved.Items.OfType<Metamesh>().Any(x=>x.Guid==prior.ClothMetamesh)||p.sources.NativeCloth(prior.ClothMetamesh)){
+ if(prior.ClothMetamesh==Guid.Empty||saved.Items.OfType<Metamesh>().Any(x=>x.Guid==prior.ClothMetamesh)||p.sources.NativeCloth(prior.ClothMetamesh,ct)){
  Check(prior.ClothMetamesh!=Guid.Empty||model.ClothMetamesh==Guid.Empty,L.T("Mevcut modelin kumaş ayarı farklı. Korundu.","Existing cloth settings differ. Original preserved."));
  return stem+L.T(" • Mevcut model korundu"," • Existing model preserved");}
  Check(prior.ClothMetamesh==model.ClothMetamesh&&saved.Items.OfType<Metamesh>().Count()==1,L.T("Kumaş kaynağı uyuşmuyor. Korundu.","Cloth source mismatch. Original preserved."));
@@ -53,7 +53,7 @@ static class Direct {
  void Collect(AssetItem a){
  if(a==null||!chosen.TryAdd(a.Guid,a))return;
  if(a is Metamesh mm){
- if(mm.ClothMetamesh!=Guid.Empty&&!p.sources.NativeCloth(mm.ClothMetamesh)){var cloth=p.sources.Find<Metamesh>(p,mm.ClothMetamesh,ct);Check(cloth!=null&&cloth!=mm&&cloth.Meshes.Count>0,L.T("Kumaş modeli bulunamadı. Kaynak TPAC dosyalarını aynı klasöre koy veya Paket ekle ile yükle. ","Missing simulation mesh. Keep the source TPAC files together or use Add package. ")+mm.ClothMetamesh);Validate(cloth);Collect(cloth);}
+ if(mm.ClothMetamesh!=Guid.Empty&&!p.sources.NativeCloth(mm.ClothMetamesh,ct)){var cloth=p.sources.Find<Metamesh>(p,mm.ClothMetamesh,ct);Check(cloth!=null&&cloth!=mm&&cloth.Meshes.Count>0,L.T("Kumaş modeli bulunamadı. Kaynak TPAC dosyalarını aynı klasöre koy veya Paket ekle ile yükle. ","Missing simulation mesh. Keep the source TPAC files together or use Add package. ")+mm.ClothMetamesh);Validate(cloth);Collect(cloth);}
  Collect(p.Find<Mat>(mm.Material));
  foreach(var x in mm.Meshes){
  foreach(var id in new[]{x.Material.Guid,x.SecondMaterial.Guid}){
@@ -64,8 +64,8 @@ static class Direct {
  if(mm==model)Check(x.Material.Guid!=Guid.Empty||x.SecondMaterial.Guid!=Guid.Empty,L.T("Ana malzeme eksik: ","Missing main material • ")+x.Name);}
  }else if(a is Mat mat){
  foreach(var dep in mat.Textures.Values.Where(t=>t.Guid!=Guid.Empty)){
- var tex=p.Find<Texture>(dep.Guid);if(tex==null||!tex.HasPixelData){if(p.sources.NativeTexture(dep.Guid)){external.Add(dep.Guid);continue;}tex=p.sources.Find<Texture>(p,dep.Guid,ct);}
- Check(tex!=null&&tex.HasPixelData,L.T("Eksik doku paketi. Paket ekle ile dokuları yükle. ","Use Add package to load missing textures. ")+mat.Name);Collect(tex);}}
+ var tex=p.Find<Texture>(dep.Guid);if(tex==null||!tex.HasPixelData){status(L.T("Oyun ve modlarda doku aranıyor • ","Searching game and mods for texture • ")+mat.Name);if(p.sources.NativeTexture(dep.Guid,ct)){external.Add(dep.Guid);continue;}tex=p.sources.Find<Texture>(p,dep.Guid,ct);}
+ if(tex==null||!tex.HasPixelData)throw new InvalidDataException(p.sources.Missing(p,mat,dep.Guid));Collect(tex);}}
  }
  status(L.T("Malzemeler ve dokular aranıyor","Looking for materials and textures"));Collect(model);
  var ids=new Dictionary<Guid,Guid>();void AddId(Guid g){if(g!=Guid.Empty)ids.TryAdd(g,Guid.NewGuid());}
@@ -78,13 +78,13 @@ static class Direct {
  var index=new MemoryStream();using var wr=new BinaryWriter(index);
  wr.Write(0x43415054);wr.Write(2);wr.Write(Guid.NewGuid().ToByteArray());wr.Write(chosen.Count);wr.Write(0L);
  var seen=new HashSet<Guid>();int j=0;
- foreach(var path in p.sources.Files(p)){
+ foreach(var path in chosen.Values.Select(x=>x.SourcePackage).Distinct(StringComparer.OrdinalIgnoreCase)){
  using var r=new BinaryReader(File.OpenRead(path));var fs=r.BaseStream;
  Check(r.ReadInt32()==0x43415054,L.T("TPAC değil.","Not a TPAC file."));int ver=r.ReadInt32();Check(ver is 1 or 2,L.T("TPAC sürümü desteklenmiyor.","Unsupported TPAC version."));
  fs.Position=24;int cnt=r.ReadInt32();long end=36L+r.ReadUInt32();fs.Position=36;
  for(int i=0;i<cnt;i++){
  ct.ThrowIfCancellationRequested();var type=Read(r,16);Guid id=new(Read(r,16));uint version=ver==2?r.ReadUInt32():0;
- Read(r,r.ReadInt32());long len=r.ReadInt64();bool take=chosen.TryGetValue(id,out var a)&&seen.Add(id);
+ Read(r,r.ReadInt32());long len=r.ReadInt64();bool take=chosen.TryGetValue(id,out var a)&&string.Equals(a.SourcePackage,path,StringComparison.OrdinalIgnoreCase)&&seen.Add(id);
  if(!take){fs.Seek(len+8,SeekOrigin.Current);int k=r.ReadInt32();fs.Seek(k*69L,SeekOrigin.Current);int u=r.ReadInt32();fs.Seek(u*48L,SeekOrigin.Current);continue;}
  wr.Write(type);wr.Write(Map(id).ToByteArray());wr.Write(version);
  string name=a==model?stem:stem+"_"+(a is Texture?"t":a is Mat?"m":"c")+(++j);
@@ -115,7 +115,7 @@ static class Direct {
  status(L.T("Yeni paket tekrar okunuyor","Reading back the package"));
  var verify=new AssetPackage(file,true,false);var table=verify.Items.ToDictionary(x=>x.Guid);
  Check(table.Count==chosen.Count,L.T("Kayıt sayısı uyuşmuyor.","Entry count mismatch."));
- var copy=(Metamesh)table[Map(model.Guid)];foreach(var source in chosen.Values.OfType<Metamesh>()){var dstMesh=(Metamesh)table[Map(source.Guid)];profiles.Verify(source,dstMesh);Check(dstMesh.ClothMetamesh==Map(source.ClothMetamesh)&&Same(source,dstMesh),L.T("Kumaş veya geometri değişti.","Cloth or geometry changed."));if(dstMesh.ClothMetamesh!=Guid.Empty&&!p.sources.NativeCloth(dstMesh.ClothMetamesh))Check(table.TryGetValue(dstMesh.ClothMetamesh,out var sim)&&sim is Metamesh,L.T("Kumaş bağlantısı eksik.","Missing cloth link."));}
+ var copy=(Metamesh)table[Map(model.Guid)];foreach(var source in chosen.Values.OfType<Metamesh>()){var dstMesh=(Metamesh)table[Map(source.Guid)];profiles.Verify(source,dstMesh);Check(dstMesh.ClothMetamesh==Map(source.ClothMetamesh)&&Same(source,dstMesh),L.T("Kumaş veya geometri değişti.","Cloth or geometry changed."));if(dstMesh.ClothMetamesh!=Guid.Empty&&!p.sources.NativeCloth(dstMesh.ClothMetamesh,ct))Check(table.TryGetValue(dstMesh.ClothMetamesh,out var sim)&&sim is Metamesh,L.T("Kumaş bağlantısı eksik.","Missing cloth link."));}
  Check(copy.Name==stem&&Validate(copy)==vertices&&copy.Meshes.Count==model.Meshes.Count,L.T("Model doğrulanamadı.","Model validation failed."));
  for(int i=0;i<copy.Meshes.Count;i++){
  var src=model.Meshes[i];var dst=copy.Meshes[i];
@@ -130,6 +130,9 @@ static class Direct {
  }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
  }
 }
+
+
+
 
 
 

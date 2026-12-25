@@ -2,7 +2,13 @@
 
 [English](../README.md) · [Test notları](TESTING.md)
 
-[**DrapeForge.exe indir**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.3-beta/DrapeForge.exe)
+[**DrapeForge.exe indir**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.4-beta/DrapeForge.exe)
+
+## Otomatik doku arama
+
+Model önizlemede görünmesine rağmen aktarımda eksik doku hatası aldıysan yeni sürümde **Ekle** düğmesine tekrar bas. DrapeForge, dokuyu kimliğine göre kaynak paketin yakınında, Native paketlerinde, yüklü modlarda ve algıladığı Steam kütüphanelerindeki Workshop klasörlerinde arar. Aynı dokunun hem boş hem de tam kaydı varsa tam kaydı kullanır.
+
+Arama bilgisayarında yapılır. Doku bulunamazsa sonuçlarda malzeme, doku yuvası ve doku kimliği görünür. Kaynak TPAC başka bir yerdeyse **Paket ekle** ile gösterebilirsin.
 
 ## Toplu seçim
 
@@ -35,4 +41,5 @@ Toplu aktarımdan önce modun bir kopyasını al. **Ekipmanlar → Modu tara** �
 Sürüm beta aşamasındadır. Eşya türü ada göre tahmin edilir. Silah parçaları tek başına tam eşya değildir. Çarpışmaların her animasyonda düzgün çalıştığını oyun içinde kontrol et.
 
 Gövde zırhı, eldiven ve botlarda ilgili vücut bölgesi otomatik gizlenir. Önceki aktarımlar için Modu tara düğmesini kullan. Açık modellerde boşluk oluşabilir.
+
 

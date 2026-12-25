@@ -48,7 +48,7 @@ record Block(string Path,long Offset,long Raw,long Size,Guid Owner,Guid TypeGuid
 }
 record Link(Guid Guid);
 class AssetItem {
- public Guid Guid,Type;public int Version;public string Name{get;set;}
+ public string SourcePackage;public Guid Guid,Type;public int Version;public string Name{get;set;}
  public bool Removed=>Guid==Guid.Empty;
  public List<Block> TypelessDataSegments=new();
  public virtual void Parse(CursorData r){}
@@ -97,11 +97,12 @@ sealed class AssetPackage {
    catch(Exception ex)when(ex is InvalidDataException or ArgumentException or OverflowException){
     Unsupported++;a=new AssetItem{Guid=a.Guid,Name=a.Name,Type=a.Type,Version=a.Version,TypelessDataSegments=a.TypelessDataSegments};
    }
-   Items.Add(a);
+   a.SourcePackage=path;Items.Add(a);
   }
   if(f.Position!=end)throw new InvalidDataException("TPAC index size");
  }
 }
+
 
 
 
