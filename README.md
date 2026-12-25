@@ -3,9 +3,15 @@
 **Bring equipment from a TPAC into your Bannerlord mod.**  
 By [GoldbergLeon-design](https://github.com/GoldbergLeon-design) · Windows x64 · English / Türkçe
 
-[**Download DrapeForge.exe**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.4-beta/DrapeForge.exe) · [Beta notes](https://github.com/GoldbergLeon-design/DrapeForge/releases/tag/v0.9.4-beta) · [Türkçe rehber](docs/TR.md)
+[**Download DrapeForge.exe**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.5-beta/DrapeForge.exe) · [Beta notes](https://github.com/GoldbergLeon-design/DrapeForge/releases/tag/v0.9.5-beta) · [Türkçe rehber](docs/TR.md)
 
 If you have a coat in a TPAC and want to try it in a campaign, open the package, pick the coat and click **Add**. DrapeForge brings over the linked assets and writes the item XML for equipment it recognizes. You can skip the FBX round trip and leave Blender closed.
+
+## Export FBX
+
+Open a TPAC, tick one or more models and click **Export FBX**. The output folder opens automatically. Each model gets its own folder with a binary FBX, available DDS textures and material details. Keep the texture folder beside the FBX when moving it.
+
+This exports the highest detail mesh for editing, without a skeleton or skin weights. You can export without Blender or a target mod. To keep the original rig when importing equipment into Bannerlord, use **Add** directly.
 
 ## Automatic texture lookup
 

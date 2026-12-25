@@ -1,5 +1,9 @@
 # Beta test notes
 
+## 0.9.5 beta
+
+Blender 5.3.1 opened four exported FBX files from two local TPAC packages. The two coats retained their original counts of 7,523 and 13,310 triangles. The second coat imported as three parts. Both UV sets and diffuse textures loaded. The packaged Windows application passed its startup check. These checks covered static meshes, not skeletal animation.
+
 ## 0.9.4 beta
 
 A test package with an incomplete texture record first produced a missing-ID report. The importer then found the full record in a Textures subfolder and, in a separate test, in another installed module. Both imports produced four DDS files. A separate lookup matched a Native texture outside core_game.tpac.

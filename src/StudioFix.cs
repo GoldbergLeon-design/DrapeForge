@@ -86,14 +86,28 @@ class Pack{ public readonly Sources sources=new();
  if(materials.ContainsKey(m.Guid))return Key(m);
  var slots=new Dictionary<int,object>();
  foreach(var kv in m.Textures.Where(k=>k.Value.Guid!=Guid.Empty)){
- stop.ThrowIfCancellationRequested();var t=Find<Texture>(kv.Value.Guid);string f=TextureFile(t);
+ stop.ThrowIfCancellationRequested();var t=asset is Metamesh?sources.Find<Texture>(this,kv.Value.Guid,stop):Find<Texture>(kv.Value.Guid);string f=TextureFile(t);
  if(f=="")notes.Add("Eksik doku • "+m.Name+" / "+kv.Key+" / "+kv.Value.Guid);
  slots[kv.Key]=new{guid=kv.Value.Guid,name=t?.Name,file=f};}
  materials[m.Guid]=new{name=m.Name,key=Key(m),shader=m.Shader.Guid,shaderName=Find<Shader>(m.Shader.Guid)?.Name,flags=m.Flags,shaderFlags=m.ShaderMaterialFlags,blend=m.BlendMode,alpha=m.AlphaTest,slots};return Key(m);}
  void SaveInfo(){File.WriteAllText(P.Combine(folder,"Malzemeler.json"),JsonSerializer.Serialize(materials,format));File.WriteAllLines(P.Combine(folder,"Baglantilar.txt"),notes.Prepend(asset.Name+"   /   "+asset.Guid),Encoding.UTF8);}
  if(asset is Texture t){if(TextureFile(t)=="")throw new Exception("Doku verisi bulunamadı.");SaveInfo();return;}
- if(asset is Mat mat){Register(mat);SaveInfo();return;}
+ if(asset is Mat single){Register(single);SaveInfo();return;}
  if(asset is not Metamesh mm){File.WriteAllText(P.Combine(folder,"Kayit.json"),JsonSerializer.Serialize(new{asset.Name,asset.Guid,asset.Type,asset.Version,kind=Tag(asset)},format));return;}
+ var parts=new Dictionary<Mesh,(string material,string file)>();
+ foreach(var mesh in First(mm).Where(x=>x.FaceCount>0)){
+  stop.ThrowIfCancellationRequested();progress(mesh.Name);
+  var mat=sources.Find<Mat>(this,mesh.Material.Guid,stop)??sources.Find<Mat>(this,mesh.SecondMaterial.Guid,stop);
+  string file=null;
+  if(mat==null)notes.Add("Missing material / "+mesh.Name);
+  else{
+   Register(mat);
+   if(mat.Textures.TryGetValue(0,out var link))files.TryGetValue(link.Guid,out file);
+  }
+  parts.Add(mesh,(mat?.Name??"Material",file));
+ }
+ SaveInfo();
+ Fbx.Save(P.Combine(folder,P.GetFileName(folder)+".fbx"),mm,parts,stop);
  }}
 partial class Studio:Window{
  static Brush C(string s)=>(Brush)new BrushConverter().ConvertFromString("#"+s);
@@ -103,7 +117,7 @@ partial class Studio:Window{
  ComboBox kind=new();
  TextBox query,description;
  TextBlock status,summary,number,title,caption,head;
- Button export,folder,cancel,add,open,all;
+ Button fbx,export,folder,cancel,add,open,all;
 
  StackPanel options;
  Grid frame,layout;
@@ -203,6 +217,9 @@ partial class Studio:Window{
  BuildTargets();
  xmlHint=T(options,L.En?"Automatic item XML":"Otomatik eşya XML kaydı",13,mint,9);xmlHint.Margin=new Thickness(3,8,3,6);
  export=B(options,ActionLabel,()=>{if(list.SelectedItems.OfType<Metamesh>().Any()&&list.SelectedItems.OfType<Metamesh>().Count()!=list.SelectedItems.Count){MessageBox.Show(L.T("Modelleri diğer kayıtlardan ayrı seç.","Select models separately from other entries."));return;}if(list.SelectedItem is Metamesh)Install();else Export();},0,true);export.Height=48;export.ToolTip=L.En?"Import model and register the item automatically":"Modeli aktar ve eşya XML kaydını otomatik oluştur";export.FontSize=14;export.IsEnabled=false;
+ fbx=B(options,L.T("FBX çıkar","Export FBX"),()=>Export(true));
+ fbx.ToolTip=L.T("Seçilen modelleri en yüksek ayrıntıda, iskeletsiz çıkarır. Mod dosyaları değişmez.","Export selected meshes at highest detail without a skeleton. No mod files are changed.");
+ fbx.IsEnabled=false;fbx.Margin=new Thickness(0,6,0,0);
   cancel=B(options,L.T("Aktarımı durdur","Stop transfer"),()=>cts?.Cancel());cancel.Visibility=Visibility.Collapsed;
  description=Add(right,new TextBox{IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(12,5,12,12),BorderThickness=new Thickness(0),Foreground=pale,FontSize=13,Background=card,Text=L.T("Soldan model seç. Kumaş bağlantıları, dokular ve eşya kaydı otomatik denetlenir.\n\nBirden çok model için soldaki kutuları işaretle. Tek modeli Enter ile ekleyebilirsin.","Choose a model on the left. Cloth links, textures and item registration are checked automatically.\n\nTick the boxes to select several models. Press Enter to add a single model.")});
  list.PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Enter&&!loading&&list.SelectedItems.Count==1&&list.SelectedItem is Metamesh){e.Handled=true;Install();}};query.TextChanged+=(o,e)=>Filter();kind.SelectionChanged+=(o,e)=>Filter();list.SelectionChanged+=(o,e)=>{recent=e.AddedItems.Count>0?e.AddedItems[e.AddedItems.Count-1] as AssetItem:list.SelectedItem as AssetItem;SelectionCount();Preview();};
@@ -227,6 +244,7 @@ partial class Studio:Window{
  void SelectionCount(){
   int n=list.SelectedItems.Count,total=list.Items.Count;
   number.Text=L.T($"{total} kayıt   •   {n} seçili",$"{total} items   •   {n} selected");
+  if(fbx!=null)fbx.IsEnabled=!loading&&n>0&&list.SelectedItems.OfType<Metamesh>().Count()==n;
   clearPicks.IsEnabled=!loading&&n>0;all.IsEnabled=!loading&&n<total;
  }
  public void Filter(){if(pack==null)return;var term=query.Text.Trim();int i=kind.SelectedIndex;
@@ -282,16 +300,20 @@ partial class Studio:Window{
  }catch(OperationCanceledException){status.Text=L.T("Durduruldu. Eklenen model sayısı ","Stopped. Models added • ")+ok;}
  finally{gate.Release();cancel.Visibility=Visibility.Collapsed;cts.Dispose();cts=null;Lock(false);}
  }
- async void Export(){
+ async void Export(bool models=false){
  if(loading||list.SelectedItems.Count==0)return;
  var input=list.SelectedItems.Cast<AssetItem>().ToList();
- if(input.OfType<Metamesh>().Any())return;
- var output=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Demirhane","TPAC-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"));
+ if(input.Any(a=>(a is Metamesh)!=models))return;
+ var sourceModule=(targets.SelectedItem as Target)?.Folder;
+ var output=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),models?"DrapeForge":"Demirhane",(models?"FBX-":"TPAC-")+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"));
  cts=new CancellationTokenSource();var token=cts.Token;Lock(true);cancel.Visibility=Visibility.Visible;ticket++;
  status.Text=L.T("Dışa aktarım başlıyor…","Starting export…");int done=0,failed=0;var log=new List<string>();
- await gate.WaitAsync();try{Directory.CreateDirectory(output);last=output;folder.IsEnabled=true;
+ await gate.WaitAsync();try{
+ if(models)pack.sources.SetModule(sourceModule??Target.Roots().Select(x=>P.Combine(x,"Native")).FirstOrDefault());
+ Directory.CreateDirectory(output);last=output;folder.IsEnabled=true;
  for(int k=0;k<input.Count;k++){var a=input[k];token.ThrowIfCancellationRequested();int j=k+1;
- string dir=P.Combine(output,Pack.Safe(a.Name));
+ string stem=Pack.Safe(a.Name);if(Regex.IsMatch(stem,@"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$",RegexOptions.IgnoreCase))stem="_"+stem;
+ string dir=P.Combine(output,stem);for(int suffix=2;Directory.Exists(dir);suffix++)dir=P.Combine(output,stem+"_"+suffix);
  try{if(Directory.Exists(dir))throw new Exception(L.T("Aynı isimde bir klasör var.","A folder with that name already exists."));await Task.Run(()=>pack.Export(a,dir,s=>Dispatcher.Invoke(()=>status.Text=$"{j}/{input.Count}   •   {a.Name}   /   {s}"),token));done++;log.Add(L.T("Tamamlandı   ","Completed   ")+a.Name);}
  catch(OperationCanceledException){throw;}catch(Exception ex){failed++;log.Add(a.Name+"   /   "+ex.GetBaseException().Message);}}
  File.WriteAllLines(P.Combine(output,"Sonuc.txt"),log,Encoding.UTF8);

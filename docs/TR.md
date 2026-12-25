@@ -2,7 +2,13 @@
 
 [English](../README.md) · [Test notları](TESTING.md)
 
-[**DrapeForge.exe indir**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.4-beta/DrapeForge.exe)
+[**DrapeForge.exe indir**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.5-beta/DrapeForge.exe)
+
+## FBX çıkarma
+
+TPAC dosyasını aç, bir veya birkaç modeli işaretle ve **FBX çıkar** düğmesine bas. Çıktı klasörü otomatik açılır. Her modelin klasöründe FBX dosyası, bulunabilen DDS dokuları ve malzeme bilgileri yer alır. FBX dosyasını taşırken Dokular klasörünü de yanına al.
+
+Bu işlem düzenleme için en yüksek ayrıntıdaki modeli iskeletsiz ve kemik ağırlıkları olmadan çıkarır. Blender kurman veya hedef mod seçmen gerekmez. Ekipmanı orijinal iskelet bağlantılarıyla oyuna aktarmak için doğrudan **Ekle** düğmesini kullan.
 
 ## Otomatik doku arama
 

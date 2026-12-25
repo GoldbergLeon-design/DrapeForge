@@ -1,3 +1,9 @@
+# 0.9.5 beta
+
+- Export one or more models as binary FBX files without installing Blender.
+- Save the highest detail mesh, UVs, normals, available DDS textures and material details in a separate folder per model.
+- FBX export creates static meshes. Direct mod import remains available for skinned equipment.
+
 # 0.9.4 beta
 
 - Look up missing texture IDs in Native packages, nearby folders, installed modules and Steam Workshop libraries.
