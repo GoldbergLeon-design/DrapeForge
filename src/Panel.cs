@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
-using TpacTool.Lib;
+
 partial class Studio {
  readonly ComboBox targets=new();
  string TargetLabel=>(targets.SelectedItem as Target)?.Name??L.T("Mod seç","Choose mod");
@@ -74,6 +74,7 @@ partial class Studio {
  }catch(Exception ex){status.Text=ex.Message;MessageBox.Show(ex.Message);}finally{gate.Release();Lock(false);}
  }
 }
+
 
 
 

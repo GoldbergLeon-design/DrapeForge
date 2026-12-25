@@ -3,7 +3,7 @@ using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Collections.Generic;
-using TpacTool.Lib;
+
 
 sealed class Sources {
  readonly Dictionary<Guid,AssetItem> extra=new();
@@ -35,7 +35,7 @@ sealed class Sources {
  if(pack.paths.Contains(file,StringComparer.OrdinalIgnoreCase)||!scanned.Add(file))continue;
  try{
  var pkg=new AssetPackage(file,true,false);
- if(pkg.Invalid||!pkg.HeaderLoaded)continue;
+ 
  foreach(var a in pkg.Items)if(!a.Removed&&extra.TryAdd(a.Guid,a))origins.Add(a.Guid,file);
  }catch(Exception ex) when(ex is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException){continue;}
  if(extra.ContainsKey(id))break;
@@ -48,6 +48,8 @@ sealed class Sources {
  return value;
  }
 }
+
+
 
 
 

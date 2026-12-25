@@ -1,6 +1,6 @@
 using System.Linq;
 using System.Text.RegularExpressions;
-using TpacTool.Lib;
+
 static class Gear {
  static readonly Regex horse=new(@"horse|harness|barding|caparison|saddle|chamfron|chanfron|peytral|crupper|at_zirh|at_zırh|mount_armor|camel_armor");
  static readonly Regex shield=new(@"shield|buckler|pavise|kalkan|scutum|aspis");
@@ -15,6 +15,7 @@ static class Gear {
  return label+"   •   "+(count==0?L.T("Sabit model","Static model"):count==model.Meshes.Count?L.T("Orijinal kemik ağırlıkları korunur","Original bone weights retained"):L.T("Sabit ve iskeletli parçalar korunur","Static and skinned parts retained"));
  }
 }
+
 
 
 

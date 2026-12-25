@@ -4,8 +4,8 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using System.Security.Cryptography;
-using TpacTool.Lib;
-using TpacTool.IO;
+
+
 static class Fix {
  static readonly HashSet<string> old=new(){
  "0A8BF8520C7F63651A4E845A2B57ECEBB235B04AFFE06DD053A64D98779DEB87",
@@ -83,6 +83,7 @@ static class Fix {
  return count==0?"":L.T($"{count} paket onarıldı. {total} DDS oluşturuldu.\nYedekler   {backup}",$"{count} packages repaired. {total} DDS created.\nBackups   {backup}");
  }
 }
+
 
 
 

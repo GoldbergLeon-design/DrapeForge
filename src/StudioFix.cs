@@ -16,45 +16,22 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using System.Windows.Input;
-using TpacTool.Lib;
-using TpacTool.IO;
-using Mat=TpacTool.Lib.Material;
-using Mesh=TpacTool.Lib.Mesh;
+
+
+using Mat=Surface;
+
 using P=System.IO.Path;
 using V=System.Windows.Media.Media3D.Vector3D;
 using C3=System.Windows.Media.Color;
-class Boot{
- static readonly Dictionary<string,string> signatures=new(StringComparer.OrdinalIgnoreCase){
- {"TpacTool.Lib","249B778EF4DB4D1695FA0558622014ABF7C65811A720AFB62DE2F9B83FCCC732"},
- {"TpacTool.IO","58612A807E77B6BF4F82690BDADCF24A3282922CD2F185DD4492EA6B32D8D2C1"},
- {"LZ4","6D37BAEB841BCF6C4935A54F29DF049D405DF48345014CC12852B814D279D86E"}};
- static string FromZip(string file){
- using var zip=System.IO.Compression.ZipFile.OpenRead(file);
- string dir=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DemirhaneTPAC","bin");
- var data=new Dictionary<string,byte[]>();
- foreach(var pair in signatures){
- var entry=zip.GetEntry("bin/"+pair.Key+".dll");
- if(entry==null||entry.Length>2000000)return null;
- using var s=entry.Open();byte[] bytes=new byte[entry.Length];s.ReadExactly(bytes);
- if(Convert.ToHexString(SHA256.HashData(bytes))!=pair.Value)return null;
- data.Add(pair.Key+".dll",bytes);
- }
- Directory.CreateDirectory(dir);
- foreach(var pair in data)File.WriteAllBytes(P.Combine(dir,pair.Key),pair.Value);
- return Trusted(dir)?dir:null;
- } static string home;
- static bool Trusted(string root){
- try{return signatures.All(k=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(P.Combine(root,k.Key+".dll"))))==k.Value);}catch{return false;}}
+class Boot {
  [STAThread]static void Main(string[] args){
- try{
- string downloads=P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","TpacTool_0.42","bin");
- home=new[]{P.Combine(AppContext.BaseDirectory,"bin"),downloads,P.Combine(AppContext.BaseDirectory,"TpacTool_0.42","bin"),P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DemirhaneTPAC","bin")}.FirstOrDefault(Trusted);
- if(home==null)foreach(var folder in new[]{AppContext.BaseDirectory,P.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads")}){string file=P.Combine(folder,"TpacTool_0.42.zip");if(File.Exists(file))try{home=FromZip(file);if(home!=null)break;}catch{}} if(home==null){var dialog=new Microsoft.Win32.OpenFileDialog{Title=L.T("TpacTool 0.42 ZIP veya bin içinden TpacTool.Lib.dll seç","Select the TpacTool 0.42 ZIP or TpacTool.Lib.dll from bin"),Filter="TpacTool 0.42|*.zip;TpacTool.Lib.dll"};if(dialog.ShowDialog()!=true)return;home=dialog.FileName.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)?FromZip(dialog.FileName):P.GetDirectoryName(dialog.FileName);if(!Trusted(home))throw new Exception(L.T("Beklenen TpacTool 0.42 dosyaları bulunamadı.","Required TpacTool 0.42 files not found."));}
- AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{var n=new AssemblyName(e.Name).Name;return signatures.ContainsKey(n)?Assembly.LoadFrom(P.Combine(home,n+".dll")):null;};
- Start(args);
- }catch(Exception e){MessageBox.Show(e.Message,"DrapeForge • TPAC");}}
- [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
- static void Start(string[] args){var app=new Application();SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());var ui=new Studio(); if(args.Length>0)ui.Loaded+=(s,e)=>ui.Open(args,false);app.Run(ui);}
+  try{Start(args);}catch(Exception e){
+  Environment.ExitCode=1;
+  string log=P.Combine(P.GetTempPath(),"DrapeForge-"+Guid.NewGuid().ToString("N")+".log");
+  try{File.WriteAllText(log,e.ToString());}catch{log="";}
+  if(args.Contains("--check-ui"))return;
+  MessageBox.Show(e.GetBaseException().Message+"\n\n"+log,"DrapeForge");}}
+ static void Start(string[] args){var app=new Application();SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());var ui=new Studio(); if(args.Contains("--check-ui")){ui.ShowInTaskbar=false;ui.Opacity=0;ui.ContentRendered+=(s,e)=>{Environment.ExitCode=ui.IsLoaded && ui.ActualWidth>500 && ui.list.IsLoaded ? 0 : 2;ui.Close();};}else if(args.Length>0)ui.Loaded+=(s,e)=>ui.Open(args,false);app.Run(ui);}
 }
 class Pack{ public readonly Sources sources=new();
  public List<AssetPackage> packages=new();
@@ -68,7 +45,6 @@ class Pack{ public readonly Sources sources=new();
  if(b.ReadUInt32()!=0x43415054)throw new Exception(L.T("TPAC başlığı geçersiz: ","Invalid TPAC header • ")+P.GetFileName(path));
  b.BaseStream.Position=24;if(b.ReadUInt32()>200000)throw new Exception(L.T("Paket kayıt sayısı desteklenmiyor.","Unsupported entry count."));}
  var package=new AssetPackage(path,true,false);
- if(package.Invalid||!package.HeaderLoaded)throw new Exception(L.T("Paket okunamadı: ","Cannot read package • ")+path);
  packages.Add(package);foreach(var i in package.Items){if(i.Removed)continue;items.Add(i);assets.TryAdd(i.Guid,i);}
  }}
  public Mat MaterialFor(Mesh m){return Find<Mat>(m.Material?.Guid??Guid.Empty)??Find<Mat>(m.SecondMaterial?.Guid??Guid.Empty);}
@@ -79,7 +55,7 @@ class Pack{ public readonly Sources sources=new();
  public static List<Mesh> First(Metamesh m)=>m.Meshes.Where(x=>x.VertexStream!=null).GroupBy(x=>x.Lod).OrderBy(g=>g.Key).FirstOrDefault()?.ToList()??new();
  public static byte[] Png(Texture t){
  if(t==null||!t.HasPixelData||t.Width*t.Height>33554432)return null;
- using var s=new MemoryStream();new PngExporter{Texture=t,IgnoreArray=true,IgnoreMipmap=true}.Export(s);return s.ToArray();}
+ return Pixels.Preview(t);}
  public Texture Base(Mat m)=>m==null?null:m.Textures.Where(k=>k.Key==0).Select(k=>Find<Texture>(k.Value.Guid)).FirstOrDefault();
  public string Describe(AssetItem i){
  if(i==null)return "";
@@ -123,7 +99,7 @@ partial class Studio:Window{
  static Brush C(string s)=>(Brush)new BrushConverter().ConvertFromString("#"+s);
  static Brush bg=C("0D1016"),card=C("171D27"),box=C("283141"),mint=C("81DFBE"),pale=C("EFF2F6"),muted=C("A4B5C7"),gold=C("FFBD59");
  public Pack pack;
- public ListBox list=new(){Background=card,Foreground=pale,BorderThickness=new Thickness(0),SelectionMode=SelectionMode.Extended,FontSize=13,DisplayMemberPath="Name"};
+ Button clearPicks; AssetItem recent; public ListBox list=new(){Background=card,Foreground=pale,BorderThickness=new Thickness(0),SelectionMode=SelectionMode.Extended,FontSize=13,DisplayMemberPath="Name"};
  ComboBox kind=new();
  TextBox query,description;
  TextBlock status,summary,number,title,caption,head;
@@ -149,7 +125,36 @@ partial class Studio:Window{
  Title=L.T("DrapeForge   /   Ekipman aktarımı","DrapeForge   /   Equipment import");Width=Math.Min(SystemParameters.WorkArea.Width,1320);Height=Math.Min(SystemParameters.WorkArea.Height,816);MinWidth=920;MinHeight=600;Background=bg;FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI");WindowStartupLocation=WindowStartupLocation.CenterScreen;
  Resources=(ResourceDictionary)System.Windows.Markup.XamlReader.Parse(@"<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
  <Style TargetType='Button'><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Button'><Border x:Name='b' CornerRadius='9' Background='{TemplateBinding Background}'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border><ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Opacity' Value='.78'/></Trigger><Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Opacity' Value='.4'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
- <Style TargetType='ListBoxItem'><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ListBoxItem'><Border Background='Transparent' CornerRadius='5' Padding='8,7' x:Name='b'><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#29364B'/></Trigger><Trigger Property='IsSelected' Value='True'><Setter TargetName='b' Property='Background' Value='#38516A'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType='ComboBox'>
+ <Style TargetType='ListBoxItem'>
+  <Setter Property='HorizontalContentAlignment' Value='Stretch'/>
+  <Setter Property='Template'><Setter.Value>
+   <ControlTemplate TargetType='ListBoxItem'>
+    <Border Background='Transparent' CornerRadius='7' Padding='4,3,7,3' Margin='0,1' x:Name='b'>
+     <DockPanel>
+      <CheckBox DockPanel.Dock='Left' Focusable='False' Cursor='Hand' Margin='0,0,5,0'
+       AutomationProperties.Name='{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Content}'
+       IsChecked='{Binding RelativeSource={RelativeSource TemplatedParent}, Path=IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}'>
+       <CheckBox.Template><ControlTemplate TargetType='CheckBox'>
+        <Grid Background='Transparent' Width='27' Height='28'>
+         <Border x:Name='square' Width='17' Height='17' CornerRadius='4' BorderThickness='1.4' Background='#111722' BorderBrush='#75879F'/>
+         <Path x:Name='tick' Data='M 1,5 L 4.5,8.5 L 11,1.5' Stroke='#131923' StrokeThickness='2.1' StrokeLineJoin='Round' StrokeStartLineCap='Round' StrokeEndLineCap='Round' HorizontalAlignment='Center' VerticalAlignment='Center' Visibility='Collapsed'/>
+        </Grid>
+        <ControlTemplate.Triggers>
+         <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='square' Property='BorderBrush' Value='#FFBD59'/></Trigger>
+         <Trigger Property='IsChecked' Value='True'><Setter TargetName='square' Property='Background' Value='#FFBD59'/><Setter TargetName='square' Property='BorderBrush' Value='#FFBD59'/><Setter TargetName='tick' Property='Visibility' Value='Visible'/></Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate></CheckBox.Template>
+      </CheckBox>
+      <ContentPresenter VerticalAlignment='Center' ClipToBounds='True'/>
+     </DockPanel>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#29364B'/></Trigger>
+     <Trigger Property='IsSelected' Value='True'><Setter TargetName='b' Property='Background' Value='#344257'/></Trigger>
+     <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='#8192A9'/><Setter TargetName='b' Property='BorderThickness' Value='1'/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+ </Style><Style TargetType='ComboBox'>
 <Setter Property='Foreground' Value='#F4F6FA'/><Setter Property='Background' Value='#222C3B'/>
 <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ComboBox'>
 <Grid><ToggleButton Focusable='False' ClickMode='Press' IsChecked='{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}'>
@@ -170,7 +175,7 @@ partial class Studio:Window{
  </Track></Grid></ControlTemplate></Setter.Value></Setter>
 </Style></ResourceDictionary>");
  var root=new DockPanel{Background=bg,Margin=new Thickness(20,17,20,12)};Content=root;
- var header=S(root);var top=G(header,0,108,108,111,106,77);language=B(top,L.En?"TR":"EN",SwitchLanguage,5);language.ToolTip=L.En?"Türkçe":"English";B(top,L.T("Modu tara","Scan mod"),()=>ScanInstalled(),4);
+ var header=S(root);var top=G(header,0,108,108,111,106,77);language=B(top,L.En?"TR":"EN",SwitchLanguage,5);language.ToolTip=L.En?"Türkçe":"English";B(top,L.T("Ekipmanlar","Equipment"),ManageEquipment,4);
  Icon=System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Demirhane.ico"));var brand=G(top,58,0);var logo=Add(brand,new System.Windows.Controls.Image{Source=((System.Windows.Media.Imaging.BitmapFrame)Icon).Decoder.Frames.Last(),Width=48,Height=48,VerticalAlignment=VerticalAlignment.Top,HorizontalAlignment=HorizontalAlignment.Left});System.Windows.Media.RenderOptions.SetBitmapScalingMode(logo,System.Windows.Media.BitmapScalingMode.HighQuality);var id=Add(brand,new StackPanel(),1);T(id,"DrapeForge",20,gold,2);summary=T(id,L.T("Bannerlord   •   Ekipman atölyesi","Bannerlord   •   Equipment workshop"),13,muted,16);
  open=B(top,L.T("TPAC aç","Open TPAC"),()=>Browse(false),1,true);add=B(top,L.T("Paket ekle","Add package"),()=>Browse(true),2);folder=B(top,L.T("Çıktıyı aç","Open folder"),()=>Process.Start("explorer.exe","\""+last+"\""),3);folder.IsEnabled=false;
  var bottom=S(root,Dock.Bottom);var footer=G(bottom,0,185);var credit=T(footer,"© 2026 GoldbergLeon-design",12,muted,0);Grid.SetColumn(credit,1);credit.HorizontalAlignment=HorizontalAlignment.Right;credit.VerticalAlignment=VerticalAlignment.Bottom;status=T(footer,L.T("TPAC aç, modeli seç ve hedef moda ekle.","Open a TPAC, choose a model and add it to your mod."),14,mint,0);status.Margin=new Thickness(0,12,0,0);
@@ -180,7 +185,7 @@ partial class Studio:Window{
  T(filters,L.T("PAKET İÇERİĞİ","LIBRARY"),12,gold,9);Pick(filters,kind,new[]{L.T("Modeller","Models"),L.T("Malzemeler","Materials"),L.T("Dokular","Textures"),L.T("Diğer kayıtlar • bilgi","Other entries • info"),L.T("Tüm kayıtlar","All entries"),L.T("Silahlar ve parçalar","Weapons and parts"),L.T("Kalkanlar","Shields"),L.T("At zırhları ve eyerler","Horse armor and saddles")});
  query=Add(filters,new TextBox{FontSize=14,Background=box,Foreground=pale,CaretBrush=mint,BorderThickness=new Thickness(0),Padding=new Thickness(10,7,10,7),ToolTip=L.T("İsme göre ara","Search by name")});
  var searchShell=new Border{CornerRadius=new CornerRadius(7),Background=box,Padding=new Thickness(2)};filters.Children.Remove(query);var searchGrid=new Grid();searchGrid.Children.Add(query);var hint=new TextBlock{Text=L.T("Ara…","Search…"),Foreground=muted,Margin=new Thickness(10,6,0,0),IsHitTestVisible=false};searchGrid.Children.Add(hint);query.TextChanged+=(o,e)=>hint.Visibility=query.Text.Length>0?Visibility.Collapsed:Visibility.Visible;searchShell.Child=searchGrid;filters.Children.Add(searchShell);number=T(filters,L.T("İsme göre ara","Search by name"),12,muted,0);number.Margin=new Thickness(0,6,0,0);
- var below=S(left,Dock.Bottom);below.Margin=new Thickness(8);all=B(below,L.T("Tümünü seç","Select all"),()=>{if(list.SelectedItems.Count==list.Items.Count)list.UnselectAll();else list.SelectAll();});all.IsEnabled=false;
+ var below=S(left,Dock.Bottom);below.Margin=new Thickness(5);var picks=G(below,0,77);all=B(picks,L.T("Tümünü seç","Select all"),()=>{list.SelectAll();});all.IsEnabled=false;clearPicks=B(picks,L.T("Temizle","Clear"),()=>list.UnselectAll(),1);clearPicks.IsEnabled=false;
  ScrollViewer.SetVerticalScrollBarVisibility(list,ScrollBarVisibility.Auto);VirtualizingPanel.SetScrollUnit(list,ScrollUnit.Pixel);VirtualizingPanel.SetVirtualizationMode(list,VirtualizationMode.Recycling);ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);list.Margin=new Thickness(5,0,5,5);Add(left,list);
  var middle=Add(layout,new DockPanel{Margin=new Thickness(0,0,12,0)},1);
  var info=S(middle);head=T(info,L.T("Varlık önizlemesi","Model preview"),19,pale,6);head.MaxHeight=58;
@@ -199,8 +204,8 @@ partial class Studio:Window{
  xmlHint=T(options,L.En?"Automatic item XML":"Otomatik eşya XML kaydı",13,mint,9);xmlHint.Margin=new Thickness(3,8,3,6);
  export=B(options,ActionLabel,()=>{if(list.SelectedItems.OfType<Metamesh>().Any()&&list.SelectedItems.OfType<Metamesh>().Count()!=list.SelectedItems.Count){MessageBox.Show(L.T("Modelleri diğer kayıtlardan ayrı seç.","Select models separately from other entries."));return;}if(list.SelectedItem is Metamesh)Install();else Export();},0,true);export.Height=48;export.ToolTip=L.En?"Import model and register the item automatically":"Modeli aktar ve eşya XML kaydını otomatik oluştur";export.FontSize=14;export.IsEnabled=false;
   cancel=B(options,L.T("Aktarımı durdur","Stop transfer"),()=>cts?.Cancel());cancel.Visibility=Visibility.Collapsed;
- description=Add(right,new TextBox{IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(12,5,12,12),BorderThickness=new Thickness(0),Foreground=pale,FontSize=13,Background=card,Text=L.T("Soldan model seç. Kumaş bağlantıları, dokular ve eşya kaydı otomatik denetlenir.\n\nBirden çok model için Ctrl veya Shift kullan. Tek modeli Enter ile ekleyebilirsin.","Choose a model on the left. Cloth links, textures and item registration are checked automatically.\n\nUse Ctrl or Shift for multiple items. Press Enter to add a single model.")});
- list.PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Enter&&!loading&&list.SelectedItems.Count==1&&list.SelectedItem is Metamesh){e.Handled=true;Install();}};query.TextChanged+=(o,e)=>Filter();kind.SelectionChanged+=(o,e)=>Filter();list.SelectionChanged+=(o,e)=>{all.Content=list.Items.Count>0&&list.SelectedItems.Count==list.Items.Count?L.T("Seçimi kaldır","Clear selection"):L.T("Tümünü seç","Select all");Preview();};
+ description=Add(right,new TextBox{IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(12,5,12,12),BorderThickness=new Thickness(0),Foreground=pale,FontSize=13,Background=card,Text=L.T("Soldan model seç. Kumaş bağlantıları, dokular ve eşya kaydı otomatik denetlenir.\n\nBirden çok model için soldaki kutuları işaretle. Tek modeli Enter ile ekleyebilirsin.","Choose a model on the left. Cloth links, textures and item registration are checked automatically.\n\nTick the boxes to select several models. Press Enter to add a single model.")});
+ list.PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Enter&&!loading&&list.SelectedItems.Count==1&&list.SelectedItem is Metamesh){e.Handled=true;Install();}};query.TextChanged+=(o,e)=>Filter();kind.SelectionChanged+=(o,e)=>Filter();list.SelectionChanged+=(o,e)=>{recent=e.AddedItems.Count>0?e.AddedItems[e.AddedItems.Count-1] as AssetItem:list.SelectedItem as AssetItem;SelectionCount();Preview();};
  AllowDrop=true;PreviewDragOver+=(o,e)=>{e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;};
  PreviewDrop+=(o,e)=>{if(e.Data.GetData(DataFormats.FileDrop) is string[] files)Open(files,false);e.Handled=true;};
  Closing+=(o,e)=>{if(loading){cts?.Cancel();e.Cancel=true;}};}
@@ -208,20 +213,25 @@ partial class Studio:Window{
  void Camera(){var v=new V(Math.Sin(yaw)*Math.Cos(pitch),Math.Cos(yaw)*Math.Cos(pitch),Math.Sin(pitch))*(dist*zoom*Math.Max(1,frame.ActualWidth/Math.Max(1,frame.ActualHeight)));
  camera.Position=center+v;camera.LookDirection=-v;camera.UpDirection=new V(0,0,1);}
  void Browse(bool append){var dlg=new Microsoft.Win32.OpenFileDialog{Filter=L.T("Bannerlord paketleri|*.tpac","Bannerlord packages|*.tpac"),Multiselect=true};if(dlg.ShowDialog()==true)Open(dlg.FileNames,append);}
- void Lock(bool busy){loading=busy;targets.IsEnabled=language.IsEnabled=!busy;open.IsEnabled=add.IsEnabled=query.IsEnabled=kind.IsEnabled=list.IsEnabled=!busy;export.IsEnabled=!busy&&list.SelectedItems.Count>0;all.IsEnabled=!busy&&list.Items.Count>0;}
+ void Lock(bool busy){loading=busy;targets.IsEnabled=language.IsEnabled=!busy;open.IsEnabled=add.IsEnabled=query.IsEnabled=kind.IsEnabled=list.IsEnabled=!busy;export.IsEnabled=!busy&&list.SelectedItems.Count>0;SelectionCount();}
  public async void Open(string[] paths,bool append){
  if(loading)return;if(paths.Any(p=>!p.EndsWith(".tpac",StringComparison.OrdinalIgnoreCase))){status.Text=L.T("Yalnızca TPAC dosyası seç.","Select TPAC files only.");return;}
- var keep=append?(list.SelectedItem as AssetItem)?.Guid:null;
+ var keep=append?list.SelectedItems.Cast<AssetItem>().Select(a=>a.Guid).ToHashSet():new HashSet<Guid>();
  Lock(true);ticket++;status.Text=L.T("Paket dizini okunuyor…","Reading package index…");
  try{var files=append&&pack!=null?pack.paths.Concat(paths).ToArray():paths;
  pack=await Task.Run(()=>new Pack(files));Summary();
  summary.ToolTip=string.Join("\n",pack.paths);
- if(!append){query.Clear();kind.SelectedIndex=pack.items.Any(i=>i is Metamesh)?0:4;}Filter();if(keep!=null&&pack.assets.TryGetValue(keep.Value,out var old)&&list.Items.Contains(old)){list.SelectedItem=old;list.ScrollIntoView(old);}
- status.Text=L.T("Kaynak paketler salt okunur. Ctrl veya Shift ile çoklu seçim yapabilirsin.","Source packages are read-only. Use Ctrl or Shift for multiple selection.");}
+ if(!append){query.Clear();kind.SelectedIndex=pack.items.Any(i=>i is Metamesh)?0:4;}Filter();foreach(var old in list.Items.Cast<AssetItem>().Where(x=>keep.Contains(x.Guid)))list.SelectedItems.Add(old);if(list.SelectedItem!=null)list.ScrollIntoView(list.SelectedItem);
+ status.Text=L.T("Kaynak paketler salt okunur. Çoklu seçim için kutuları işaretle.","Source packages are read-only. Tick the boxes for multiple selection.");}
  catch(Exception e){status.Text=L.T("Açılamadı   •   ","Could not open   •   ")+e.GetBaseException().Message;}finally{Lock(false);}}
+ void SelectionCount(){
+  int n=list.SelectedItems.Count,total=list.Items.Count;
+  number.Text=L.T($"{total} kayıt   •   {n} seçili",$"{total} items   •   {n} selected");
+  clearPicks.IsEnabled=!loading&&n>0;all.IsEnabled=!loading&&n<total;
+ }
  public void Filter(){if(pack==null)return;var term=query.Text.Trim();int i=kind.SelectedIndex;
  var found=pack.items.Where(t=>!(i==0&&t is Metamesh aux&&(aux.Name??"").StartsWith("clo_",StringComparison.OrdinalIgnoreCase))&&(i==4||(i>=5&&t is Metamesh gear&&Gear.Kind(gear)==i)||i==(t is Metamesh?0:t is Mat?1:t is Texture?2:3))&&((t.Name??"").Contains(term,StringComparison.OrdinalIgnoreCase)||t.Guid.ToString().Contains(term,StringComparison.OrdinalIgnoreCase))).OrderBy(t=>t.Name).ToList();
- list.ItemsSource=found;number.Text=i>=5?L.T($"{found.Count} kayıt • Ada göre filtre. Tümü için Modeller.",$"{found.Count} results • See Models for the full list."):L.T($"{found.Count} kayıt",$"{found.Count} results");all.IsEnabled=found.Count>0;if(found.Count>0)list.SelectedIndex=0;else{ticket++;geo.Children.Clear();picture.Source=null;title.Text=L.T("Eşleşen kayıt yok","No matches");description.Text="";head.Text=L.T("Önizleme","Preview");}}
+ list.ItemsSource=found;SelectionCount();if(found.Count==0){ticket++;geo.Children.Clear();picture.Source=null;title.Text=L.T("Eşleşen kayıt yok","No matches");description.Text="";head.Text=L.T("Önizleme","Preview");}}
  static ImageSource Decode(Texture t){try{var bytes=Pack.Png(t);if(bytes==null)return null;var b=new BitmapImage();using var stream=new MemoryStream(bytes);b.BeginInit();b.CacheOption=BitmapCacheOption.OnLoad;b.DecodePixelWidth=(int)Math.Min(1024,t.Width);b.StreamSource=stream;b.EndInit();b.Freeze();return b;}catch{return null;}}
  static GeometryModel3D Model(Mesh m,ImageSource texture){
  var v=m.VertexStream.Data;var mesh=new MeshGeometry3D{Positions=new Point3DCollection(v.Positions.Select(q=>new Point3D(q.X,q.Y,q.Z))),TriangleIndices=new Int32Collection(v.Indices)};
@@ -232,11 +242,11 @@ partial class Studio:Window{
  static string SimpleInfo(Metamesh mesh,int count){
  if(count>1)return L.T($"{count} model seçtin.\n\nHer modelin türü ve dosyaları ayrı denetlenir. Aynı model ikinci kez eklenmez.",$"{count} models selected.\n\nEach model is checked separately. Existing models are kept.");
  string action=Catalog.Guess(mesh.Name)>0?L.T("Ekle düğmesi modeli ve eşya kaydını birlikte hazırlar.","Add imports the model and registers the item."):L.T("Bu parça model olarak aktarılır. Tek başına eşya kaydı oluşturulmaz.","This asset will be imported as a model only. It has no standalone item entry.");
- return Gear.Info(mesh)+"\n\n"+action+"\n\n"+(mesh.ClothMetamesh!=Guid.Empty?L.T("Kumaş bağlantısı otomatik kontrol edilir.\n\n","Cloth links are checked automatically.\n\n"):"")+L.T("Tek model için Enter'a bas. Birden çok model seçmek için Ctrl veya Shift kullan.","Press Enter to add one model. Hold Ctrl or Shift to select several.");
+ return Gear.Info(mesh)+"\n\n"+action+"\n\n"+(mesh.ClothMetamesh!=Guid.Empty?L.T("Kumaş bağlantısı otomatik kontrol edilir.\n\n","Cloth links are checked automatically.\n\n"):"")+L.T("Tek model için Enter'a bas. Birden çok model için kutuları işaretle.","Press Enter to add one model. Tick the boxes to select several.");
  }
  public async void Preview(){
- int id=++ticket;var a=list.SelectedItem as AssetItem;var lib=pack;int n=list.SelectedItems.Count;export.IsEnabled=!loading&&n>0;
- xmlHint.Text=a is Metamesh mx?(n>1?(L.En?"Automatic XML per model":"Her model için otomatik XML"):"XML   •   "+Catalog.Prediction(mx.Name)):(L.En?"Automatic item XML":"Otomatik eşya XML kaydı");if(a==null){geo.Children.Clear();picture.Source=null;title.Text=L.T("Kayıt seç","Select an entry");return;}
+ int id=++ticket;var a=recent??list.SelectedItem as AssetItem;var lib=pack;int n=list.SelectedItems.Count;export.IsEnabled=!loading&&n>0;
+ xmlHint.Text=a is Metamesh mx?(n>1?(L.En?"Automatic XML per model":"Her model için otomatik XML"):"XML   •   "+Catalog.Prediction(mx.Name)):(L.En?"Automatic item XML":"Otomatik eşya XML kaydı");if(n==0||a==null){recent=null;export.Content=ActionLabel;head.Text=L.T("Önizleme","Preview");caption.Text="";description.Text=L.T("Birden çok model için kutuları işaretle.","Tick boxes to select multiple models.");geo.Children.Clear();picture.Source=null;title.Text=L.T("Kayıt seç","Select an entry");return;}
  export.Content=a is Metamesh?(n>1?L.T($"{TargetLabel} • {n} model ekle",$"Add {n} models to {TargetLabel}"):ActionLabel):a is Texture?L.T("DDS çıkar","Extract DDS"):a is Mat?L.T("Malzeme ve dokuları çıkar","Extract material and textures"):L.T("Kayıt bilgisini çıkar","Export entry details");
  head.Text=a.Name;caption.Text=a is Metamesh?TargetLabel+"  /  Assets  /  "+Pack.Safe(a.Name):Pack.Tag(a);description.Text=a is Metamesh z?SimpleInfo(z,n):lib.Describe(a);
  geo.Children.Clear();picture.Source=null;title.Text=L.T("Önizleme hazırlanıyor…","Preparing preview…");
@@ -289,6 +299,10 @@ partial class Studio:Window{
  catch(OperationCanceledException){status.Text=L.T("Durduruldu. Tamamlanan kayıtlar saklandı.","Stopped. Completed files were kept.");}catch(Exception e){status.Text=e.Message;}
  finally{gate.Release();cancel.Visibility=Visibility.Collapsed;cts.Dispose();cts=null;Lock(false);}}
 }
+
+
+
+
 
 
 

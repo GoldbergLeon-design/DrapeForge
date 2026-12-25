@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Xml.Linq;
-using TpacTool.Lib;
+
 
 // Resolve the cloth profile against the target installation, not the source mod.
 sealed class Fabric {
@@ -90,3 +90,4 @@ sealed class Fabric {
         return changes.Count==0?"":string.Join("\n",changes)+"\n";
     }
 }
+

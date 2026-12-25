@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using TpacTool.Lib;
+
 static class L {
  static string FileName=>Path.Combine(Path.GetDirectoryName(Target.Saved),"language.txt");
  static bool Read(){try{if(File.Exists(FileName))return File.ReadAllText(FileName)=="en";}catch{}return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName!="tr";}
@@ -34,5 +34,7 @@ partial class Studio {
  next.last=last;next.folder.IsEnabled=folder.IsEnabled;
  ticket++;Application.Current.MainWindow=next;next.Show();Close();
  }
- void Summary(){summary.Text=L.En?$"{pack.paths.Length} packages   •   {pack.items.OfType<Metamesh>().Count()} models   •   {pack.items.OfType<Texture>().Count()} textures":$"{pack.paths.Length} paket   •   {pack.items.OfType<Metamesh>().Count()} model   •   {pack.items.OfType<Texture>().Count()} doku";summary.ToolTip=string.Join("\n",pack.paths);}
+ void Summary(){summary.Text=L.En?$"{pack.paths.Length} packages   •   {pack.items.OfType<Metamesh>().Count()} models   •   {pack.items.OfType<Texture>().Count()} textures":$"{pack.paths.Length} paket   •   {pack.items.OfType<Metamesh>().Count()} model   •   {pack.items.OfType<Texture>().Count()} doku";int skipped=pack.packages.Sum(p=>p.Unsupported);if(skipped>0)summary.Text+=L.T($" • {skipped} desteklenmeyen kayıt",$" • {skipped} unsupported entries");summary.ToolTip=string.Join("\n",pack.paths);}
 }
+
+

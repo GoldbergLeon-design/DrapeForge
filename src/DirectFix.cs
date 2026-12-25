@@ -4,8 +4,8 @@ using System.Linq;
 using System.Text;
 using System.Collections.Generic;
 using System.Threading;
-using TpacTool.Lib;
-using Mat=TpacTool.Lib.Material;
+
+using Mat=Surface;
 static class Direct {
  record Block(string File,long Offset,long Size,long Patch);
  static void Check(bool ok,string msg){if(!ok)throw new InvalidDataException(msg);}
@@ -30,7 +30,7 @@ static class Direct {
  Check(a.W1+a.W2+a.W3+a.W4>0,L.T("Ağırlıksız köşe: ","Unweighted vertex • ")+x.Name);
  if((a.W1>0&&b.B1==255)||(a.W2>0&&b.B2==255)||(a.W3>0&&b.B3==255)||(a.W4>0&&b.B4==255))throw new Exception(L.T("Geçersiz kemik: ","Invalid bone • ")+x.Name);}
  n+=len;}Check(n>0,L.T("Model boş.","Empty model."));return n;}
- static bool SamePixels(Texture a,Texture b){var x=a.TexturePixels.Data.RawImage;var y=b.TexturePixels.Data.RawImage;return x.Length==y.Length&&x.Zip(y).All(pair=>pair.First.Length==pair.Second.Length&&pair.First.Zip(pair.Second).All(level=>level.First.AsSpan().SequenceEqual(level.Second)));} public static bool Same(Metamesh a,Metamesh b)=>a.Meshes.Count==b.Meshes.Count&&a.Meshes.Zip(b.Meshes).All(z=>z.First.Lod==z.Second.Lod&&z.First.VertexStream.Data.Positions.SequenceEqual(z.Second.VertexStream.Data.Positions)&&z.First.VertexStream.Data.Indices.SequenceEqual(z.Second.VertexStream.Data.Indices)&&z.First.VertexStream.Data.BoneWeights.SequenceEqual(z.Second.VertexStream.Data.BoneWeights)&&z.First.VertexStream.Data.BoneIndices.SequenceEqual(z.Second.VertexStream.Data.BoneIndices)); public static string Install(Pack p,Metamesh model,string module,Action<string> status,CancellationToken ct){
+ static bool SamePixels(Texture a,Texture b)=>a.TexturePixels.Data.AsSpan().SequenceEqual(b.TexturePixels.Data); public static bool Same(Metamesh a,Metamesh b)=>a.Meshes.Count==b.Meshes.Count&&a.Meshes.Zip(b.Meshes).All(z=>z.First.Lod==z.Second.Lod&&z.First.VertexStream.Data.Positions.SequenceEqual(z.Second.VertexStream.Data.Positions)&&z.First.VertexStream.Data.Indices.SequenceEqual(z.Second.VertexStream.Data.Indices)&&z.First.VertexStream.Data.BoneWeights.SequenceEqual(z.Second.VertexStream.Data.BoneWeights)&&z.First.VertexStream.Data.BoneIndices.SequenceEqual(z.Second.VertexStream.Data.BoneIndices)); public static string Install(Pack p,Metamesh model,string module,Action<string> status,CancellationToken ct){
  var stem=Pack.Safe(model.Name);
  if(System.Text.RegularExpressions.Regex.IsMatch(stem,@"^(CON|AUX|PRN|NUL|COM\d|LPT\d)$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))stem="_"+stem;
  string dest=Path.Combine(module,"Assets",stem);
@@ -130,6 +130,8 @@ static class Direct {
  }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
  }
 }
+
+
 
 
 

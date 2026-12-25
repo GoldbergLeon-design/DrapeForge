@@ -4,7 +4,7 @@ using System.Linq;
 using System.Xml.Linq;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using TpacTool.Lib;
+
 record Target(string Folder,string Id,string Name) {
  public override string ToString()=>Name.Equals(Path.GetFileName(Folder),StringComparison.OrdinalIgnoreCase)?Name:Name+"  ·  "+Path.GetFileName(Folder);
  public static string Saved=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Demirhane","target.txt");
@@ -146,6 +146,7 @@ static class Catalog {
  return L.T("XML eklendi","XML added")+" • "+Types[kind]+" • "+id+"\n"+L.T("Envanterde ara","Inventory search")+"  "+(string)item.Attribute("name");
  }
 }
+
 
 
 

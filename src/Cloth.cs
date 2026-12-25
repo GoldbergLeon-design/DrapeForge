@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;using System.Windows.Controls;
-using TpacTool.Lib;
+
 using P=System.IO.Path;
 
 static class Cloth {
@@ -34,7 +34,7 @@ static class Cloth {
  var edit=part.EditData;Check(edit!=null&&part.SkinDataSize>0);
  var e=edit.Data;Check(v.Positions.Length==v.Colors1.Length&&e.Bones.Length==e.Positions.Length);
  byte[] V()=>Encode(w=>{foreach(var b in v.BoneWeights){w.Write(b.W1);w.Write(b.W2);w.Write(b.W3);w.Write(b.W4);}foreach(var i in v.BoneIndices){w.Write(i.B1);w.Write(i.B2);w.Write(i.B3);w.Write(i.B4);}});
- byte[] E()=>Encode(w=>e.WriteData(w,edit.UserData));
+ byte[] E()=>Encode(w=>e.WriteData(w));
  var v0=V();var e0=E();int count=0;
  for(int i=0;i<v.Positions.Length;i++){
  var p=v.Positions[i];var bi=v.BoneIndices[i];var bw=v.BoneWeights[i];
@@ -105,10 +105,10 @@ static class Cloth {
  var pos=src.Position;src.Position=off;
  Check(raw>=change.Item1.Length&&change.Item1.Length==change.Item2.Length&&tail[44]<=1&&size<=128000000&&raw<=256000000);
  var packed=r.ReadBytes((int)size);src.Position=pos;
- var original=tail[44]==0?packed:LZ4.LZ4Codec.Decode(packed,0,packed.Length,(int)raw);
+ var original=tail[44]==0?packed:Block.Decode(packed,(int)raw);
  Check(original.Length==raw);
  if(raw!=change.Item1.Length){int half=change.Item1.Length/2;for(int a=0;a<2;a++){var find=change.Item1.AsSpan(a*half,half);var offset=original.AsSpan().IndexOf(find);Check(offset>=0&&original.AsSpan(offset+1).IndexOf(find)<0);change.Item2.AsSpan(a*half,half).CopyTo(original.AsSpan(offset));}}else for(int k=0;k<raw;k++)if(change.Item1[k]!=change.Item2[k]){Check(original[k]==change.Item1[k]);original[k]=change.Item2[k];}
- bytes=tail[44]==0?original:LZ4.LZ4Codec.Encode(original,0,original.Length);size=bytes.Length;
+ tail[44]=0;bytes=original;size=bytes.Length;
  }
  blocks.Add((idx.Position,off,size,bytes));w.Write(0L);w.Write(raw);w.Write(size);w.Write(tail);
  }
@@ -203,5 +203,7 @@ static class Cloth {
  }finally{if(File.Exists(tmp))File.Delete(tmp);}
  }
 }
+
+
 
 

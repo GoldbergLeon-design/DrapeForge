@@ -2,22 +2,37 @@
 
 [English](../README.md) · [Test notları](TESTING.md)
 
-![DrapeForge Türkçe arayüz](tr.png)
+[**DrapeForge.exe indir**](https://github.com/GoldbergLeon-design/DrapeForge/releases/download/v0.9.3-beta/DrapeForge.exe)
+
+## Toplu seçim
+
+<img src="select-tr.png" width="215" align="right" alt="Üç ekipman seçili">
+
+Model adlarının yanındaki kutuları işaretle. Seçili sayısını kontrol edip **Ekle** düğmesine bas. **Tümünü seç** görünen sonuçları işaretler. **Temizle** işaretleri kaldırır.
+
+### Kaldırma ve geri yükleme
+
+Oyunu ve editörü kapat. Hedef modunu seçip **Ekipmanlar** bölümünü aç. Eşyaları işaretle, **Moddan kaldır** düğmesine bas ve listeyi kontrol ederek onayla. Kaldırma işlemi kayıtlı oyunları etkileyebilir.
+
+Geri almak için **Ekipmanlar → Kaldırılanlar → Geri yükle** yolunu kullan. Araç doğrulayamadığı kayıtları salt okunur gösterir. Yedekleri modun DemirhaneYedek klasöründe tutar.
+
+<br clear="right"/>
 
 ## Kurulum ve kullanım
 
-1. Windows x64 için .NET 11 Desktop Runtime kur. TpacTool_0.42.zip dosyasını uygulamanın yanına koy veya açılışta seç.
+1. Windows x64 bilgisayarında DrapeForge.exe dosyasını aç. .NET ve TPAC okuyucu uygulamaya dahil. İlk açılış birkaç saniye sürebilir.
 2. Oyun ve Modding Kit kapalıyken hedef modu seç. Listede yoksa üç noktadan SubModule.xml içeren klasörü göster.
 3. Aynı moda ait TPAC dosyalarını aynı klasörde tut. **TPAC aç** ile modeli içeren paketi seç. Ayrı klasördeki bağımlılıklar için **Paket ekle** düğmesini kullan.
-4. Modeli seçip tahmin edilen türü kontrol et. **Ekle** düğmesine veya Enter tuşuna bas. Birden çok model için Ctrl veya Shift kullan.
+4. Modeli seçip tahmin edilen türü kontrol et. **Ekle** düğmesine veya Enter tuşuna bas. Birden çok model için kutuları işaretle.
 5. Sonuç panelinde eşya kimliğini ve arama adını kontrol et. Modu etkinleştirip tek oyunculu kampanyada dene. Araç envantere otomatik eşya vermez.
 
 ## Kumaş ve yedekler
 
 Araç, özel çarpışma profili hedef modda bulunmazsa oyundaki uyumlu profili arar. Fizik verisi olmayan model için aynı geometri ve malzemeye sahip bir alternatif bulursa adını sonuçta gösterir. Alternatifin kemik ağırlıkları ve alt detay seviyeleri değişebilir. Uyumlu bir eşleşme yoksa hatalı modeli atlar.
 
-Toplu aktarımdan önce modun bir kopyasını al. **Modu tara** önceki aktarımlardaki eksik XML kayıtlarını ve desteklenen kumaş bağlantılarını denetler. Değiştirilen dosyaların yedekleri DemirhaneYedek içindedir. Yalnızca kullanım iznin olan içerikleri aktar. Oyun dosyaları ve üçüncü taraf bağımlılıklar dağıtıma dahil değildir.
+Toplu aktarımdan önce modun bir kopyasını al. **Ekipmanlar → Modu tara** önceki aktarımlardaki eksik XML kayıtlarını ve desteklenen kumaş bağlantılarını denetler. Değiştirilen dosyaların yedekleri DemirhaneYedek içindedir. Yalnızca kullanım iznin olan içerikleri aktar. Oyun dosyaları dağıtıma dahil değildir.
 
 Sürüm beta aşamasındadır. Eşya türü ada göre tahmin edilir. Silah parçaları tek başına tam eşya değildir. Çarpışmaların her animasyonda düzgün çalıştığını oyun içinde kontrol et.
 
 Gövde zırhı, eldiven ve botlarda ilgili vücut bölgesi otomatik gizlenir. Önceki aktarımlar için Modu tara düğmesini kullan. Açık modellerde boşluk oluşabilir.
+

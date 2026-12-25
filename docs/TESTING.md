@@ -1,5 +1,13 @@
 # Beta test notes
 
+## 0.9.3 beta
+
+The standalone reader passed geometry checks on 839 models in five local TPAC packages. One coat, three capes and one shield were imported, removed, restored and imported again in a temporary module. The selection test used 134 visible models and checked individual toggles, select all and clear. The packaged EXE passed its window and list startup check.
+
+These checks do not cover every TPAC version or texture format. Test on a copy of the mod and back up campaign saves. External references from other mods may still depend on removed equipment.
+
+## Earlier import tests
+
 A local four-package sample contained 193 models with simulation references. The dependency and collision profile check passed for 189. Four lacked compatible cooked data. This is a structural check, not an animation benchmark.
 
 End-to-end tests in a disposable module covered one skirted coat and three capes. Checks included linked simulation meshes, profile replacement, XML creation and repeated imports. Repeating the imports preserved each generated package byte for byte.
@@ -13,3 +21,4 @@ End-to-end tests in a disposable module covered one skirted coat and three capes
 - Report the game version, item name, motion and relevant warning lines. Remove private paths and do not upload other authors' assets.
 
 The release build generated XML for a coat, gloves, boots, helmet, cape, horse armor and sword. Only the first three received coverage flags. A second test removed those flags and verified that reimport restored them without duplicating entries.
+
